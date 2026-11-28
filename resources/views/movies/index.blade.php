@@ -5,11 +5,15 @@
 @section('content')
     <h2>All Movies</h2>
 
-    @auth
+    @can('create', App\Models\Movie::class)
         <div class="mb-3">
-            <a href="{{ route('movies.create') }}" class="btn btn-success">Add New Movie</a>
+            <a href="{{ route('movies.create') }}" class="btn btn-success">+ Add New Movie</a>
         </div>
-    @endauth
+    @endcan
+
+    @cannot('create', App\Models\Movie::class)
+        <p class="text-muted small">You are viewing this list in read-only mode.</p>
+    @endcannot
 
     <p>
         Active filters:
@@ -60,7 +64,6 @@
 
     <form method="GET" action="{{ route('movies.index') }}" class="mb-3">
         <div class="row g-2">
-
             <div class="col-md-4">
                 <input type="text" name="search" class="form-control"
                     placeholder="Search movie..." value="{{ request('search') }}">
@@ -96,7 +99,6 @@
             <div class="col-md-2">
                 <button type="submit" class="btn btn-primary w-100">Apply</button>
             </div>
-
         </div>
 
         <a href="{{ route('movies.index') }}" class="text-decoration-none">
@@ -112,9 +114,9 @@
                 <th>Genre</th>
                 <th>Rating</th>
                 <th>Year</th>
-                @auth
+                @can('create', App\Models\Movie::class)
                     <th>Action</th>
-                @endauth
+                @endcan
             </tr>
         </thead>
 
@@ -130,26 +132,32 @@
                     <td>{{ $movie->genre->name }}</td>
                     <td>{{ $movie->rating }}</td>
                     <td>{{ $movie->year }}</td>
-                    @auth
+                    @can('create', App\Models\Movie::class)
                         <td>
-                            <a href="{{ route('movies.edit', $movie) }}"
-                                class="btn btn-sm btn-warning">Edit</a>
+                            @can('update', $movie)
+                                <a href="{{ route('movies.edit', $movie) }}"
+                                    class="btn btn-sm btn-warning">Edit</a>
+                            @endcan
 
-                            <form action="{{ route('movies.destroy', $movie) }}"
-                                method="POST" class="d-inline"
-                                onsubmit="return confirm('Delete this record?')">
-                                @csrf
-                                @method('DELETE')
-                                <button type="submit" class="btn btn-danger btn-sm">
-                                    Delete
-                                </button>
-                            </form>
+                            @can('delete', $movie)
+                                <form action="{{ route('movies.destroy', $movie) }}"
+                                    method="POST" class="d-inline"
+                                    onsubmit="return confirm('Delete this record?')">
+                                    @csrf
+                                    @method('DELETE')
+                                    <button type="submit" class="btn btn-danger btn-sm">
+                                        Delete
+                                    </button>
+                                </form>
+                            @endcan
                         </td>
-                    @endauth
+                    @endcan
                 </tr>
             @empty
                 <tr>
-                    <td colspan="{{ auth()->check() ? 6 : 5 }}">No movies found.</td>
+                    <td colspan="{{ auth()->user()?->can('create', App\Models\Movie::class) ? 6 : 5 }}">
+                        No movies found.
+                    </td>
                 </tr>
             @endforelse
         </tbody>

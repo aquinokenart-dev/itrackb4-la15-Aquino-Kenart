@@ -6,6 +6,7 @@ use App\Models\Genre;
 use App\Models\Movie;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Gate;
 
 class MoviesController extends Controller
 {
@@ -50,6 +51,7 @@ class MoviesController extends Controller
 
     public function create()
     {
+        Gate::authorize('create', Movie::class);
         $genres = Genre::all();
 
         return view('movies.create', compact('genres'));
@@ -57,6 +59,7 @@ class MoviesController extends Controller
 
     public function store(Request $request)
     {
+        Gate::authorize('create', Movie::class);
         $validated = $request->validate([
             'title'    => 'required|string|max:100',
             'genre_id' => 'required|exists:genres,id',
@@ -82,6 +85,7 @@ class MoviesController extends Controller
 
     public function edit(Movie $movie)
     {
+        Gate::authorize('update', $movie);
         $genres = Genre::all();
         return view ('movies.edit', compact('movie', 'genres'));
         
@@ -89,6 +93,7 @@ class MoviesController extends Controller
 
     public function update(Request $request, Movie $movie)
 {
+    Gate::authorize('update', $movie);
     $validated = $request->validate([
         'title'    => 'required|string|max:100',
         'genre_id' => 'required|exists:genres,id',
@@ -105,6 +110,7 @@ class MoviesController extends Controller
 
     public function destroy(Movie $movie)
     {
+        Gate::authorize('delete', $movie);
         abort_if($movie->genre->movies()->count() === 1, 403);
 
         $movie->delete();
